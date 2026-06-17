@@ -146,40 +146,34 @@ export function Action() {
         </div>
       )}
 
-      <div className="bg-white rounded-2xl p-5 shadow-card flex flex-wrap items-center justify-between gap-4">
-        <div className="flex items-center gap-6">
-          <div>
-            <p className="text-sm text-wood-500">剩余行动点</p>
-            <div className="flex items-center gap-1 mt-1">
-              {Array.from({ length: GAME_CONFIG.ACTION_POINTS_PER_TURN }).map((_, i) => (
-                <div
-                  key={i}
-                  className={`w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold ${
-                    i < actionPoints ? 'bg-gold-400 text-wood-900' : 'bg-wood-100 text-wood-400'
-                  }`}
-                >
-                  ⚡
-                </div>
-              ))}
+      <div className="bg-white rounded-2xl p-5 shadow-card">
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div className="flex items-center gap-6">
+            <div>
+              <p className="text-sm text-wood-500">剩余行动点</p>
+              <div className="flex items-center gap-1 mt-1">
+                {Array.from({ length: GAME_CONFIG.ACTION_POINTS_PER_TURN }).map((_, i) => (
+                  <div
+                    key={i}
+                    className={`w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold ${
+                      i < actionPoints ? 'bg-gold-400 text-wood-900' : 'bg-wood-100 text-wood-400'
+                    }`}
+                  >
+                    ⚡
+                  </div>
+                ))}
+              </div>
+            </div>
+            <div>
+              <p className="text-sm text-wood-500">当前单价</p>
+              <p className="font-display text-2xl font-bold text-wood-900 mt-1">¥{basePrice}/局</p>
+            </div>
+            <div>
+              <p className="text-sm text-wood-500">可用资金</p>
+              <p className="font-display text-2xl font-bold text-gold-600 mt-1">¥{money.toLocaleString()}</p>
             </div>
           </div>
-          <div>
-            <p className="text-sm text-wood-500">当前单价</p>
-            <p className="font-display text-2xl font-bold text-wood-900 mt-1">¥{basePrice}/局</p>
-          </div>
-          <div>
-            <p className="text-sm text-wood-500">可用资金</p>
-            <p className="font-display text-2xl font-bold text-gold-600 mt-1">¥{money.toLocaleString()}</p>
-          </div>
         </div>
-
-        <button
-          onClick={handleEndTurn}
-          className="flex items-center gap-2 bg-wood-900 hover:bg-wood-800 text-white px-6 py-3 rounded-xl font-bold shadow-lg hover:shadow-xl transition-all hover:-translate-y-0.5"
-        >
-          结束回合
-          <ChevronRight className="w-5 h-5" />
-        </button>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -253,6 +247,20 @@ export function Action() {
           <p className="text-sm text-gold-800">本回合已安排赛事，结算时收入将翻倍！</p>
         </div>
       )}
+
+      <div className="h-24" />
+
+      <div className="fixed bottom-0 left-0 right-0 z-40 bg-white/95 backdrop-blur border-t border-wood-200 p-4 shadow-[0_-4px_20px_-4px_rgba(93,64,55,0.15)]">
+        <div className="max-w-6xl mx-auto">
+          <button
+            onClick={handleEndTurn}
+            className="w-full flex items-center justify-center gap-2 bg-felt-600 hover:bg-felt-700 active:bg-felt-800 text-white py-4 rounded-2xl font-bold text-lg shadow-lg hover:shadow-xl transition-all hover:-translate-y-0.5 active:translate-y-0"
+          >
+            结束回合
+            <ChevronRight className="w-5 h-5" />
+          </button>
+        </div>
+      </div>
     </div>
   );
 }

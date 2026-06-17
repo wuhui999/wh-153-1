@@ -63,6 +63,8 @@ export const RANDOM_EVENTS: GameEvent[] = [
   },
   {
     id: 'customer_complaint',
+    type: 'negative',
+    title: '顾客投诉',
     description: '有顾客投诉台面太旧，体验不好。',
     choices: [
       {
@@ -123,18 +125,25 @@ export const RANDOM_EVENTS: GameEvent[] = [
   },
   {
     id: 'new_competitor',
-    type: 'neutral',
-    title: '附近新开了一家球馆。',
+    type: 'negative',
+    title: '新竞争对手',
+    description: '附近新开了一家球馆，分流了部分客源。',
     choices: [
       {
         label: '降价应对',
-        description: '口碑+0',
-        effect: {},
+        description: '单价-10元，吸引更多顾客',
+        effect: { money: -200, reputation: -3 },
+      },
+      {
+        label: '维持原价',
+        description: '口碑-2',
+        effect: { reputation: -2 },
       },
     ],
   },
   {
-    id: 'cleaning_',
+    id: 'student_group',
+    type: 'neutral',
     title: '学生团体来访',
     description: '一群学生想包场打球。',
     choices: [
@@ -147,6 +156,32 @@ export const RANDOM_EVENTS: GameEvent[] = [
         label: '正常收费',
         description: '资金+600，全体磨损+5',
         effect: { money: 600, wearAll: 5 },
+      },
+    ],
+  },
+  {
+    id: 'rainy_day',
+    type: 'positive',
+    title: '下雨天',
+    description: '今天下雨，室内娱乐项目人气大涨！',
+    choices: [
+      {
+        label: '太棒了',
+        description: '本回合额外收入+800',
+        effect: { money: 800 },
+      },
+    ],
+  },
+  {
+    id: 'power_outage',
+    type: 'negative',
+    title: '临时停电',
+    description: '街区临时停电，半天没法营业。',
+    choices: [
+      {
+        label: '自认倒霉',
+        description: '资金损失-400',
+        effect: { money: -400 },
       },
     ],
   },

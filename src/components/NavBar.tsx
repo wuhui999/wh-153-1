@@ -1,9 +1,18 @@
-import { NavLink } from 'react-router-dom';
-import { Home, Zap, Calendar, BarChart3, Trophy, Save, RotateCcw } from 'lucide-react';
+import { useState } from 'react';
+import { NavLink, useLocation } from 'react-router-dom';
+import { Home, Zap, Calendar, BarChart3, Trophy, Save, RotateCcw, Check } from 'lucide-react';
 import { useGameStore } from '../store/gameStore';
 
 export function NavBar() {
-  const { round, quarter, money, reputation, actionPoints, saveGame, resetGame } = useGameStore();
+  const location = useLocation();
+  const { round, quarter, money, reputation, actionPoints, saveGame, resetGame, currentEvents } = useGameStore();
+  const [showSaved, setShowSaved] = useState(false);
+
+  const handleSave = () => {
+    saveGame();
+    setShowSaved(true);
+    setTimeout(() => setShowSaved(false), 1800);
+  };
 
   const handleReset = () => {
     if (confirm('确定要重新开始游戏吗？当前进度将丢失。')) {
@@ -13,7 +22,14 @@ export function NavBar() {
 
   return (
     <nav className="bg-wood-900 text-wood-100 shadow-lg sticky top-0 z-50">
-      <div className="max-w-6xl mx-auto px-4">
+      <div className="max-w-6xl mx-auto px-4 relative">
+        {showSaved && (
+          <div className="absolute top-full left-1/2 -translate-x-1/2 mt-2 px-4 py-2 bg-felt-600 text-white rounded-lg shadow-lg z-50 animate-slide-up flex items-center gap-2 text-sm">
+            <Check className="w-4 h-4" />
+            已保存
+          </div>
+        )}
+
         <div className="flex items-center justify-between h-16">
           <div className="flex items-center gap-3">
             <span className="text-2xl">🎱</span>
@@ -38,13 +54,15 @@ export function NavBar() {
             </div>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1">
             <button
-              onClick={saveGame}
-              className="p-2 hover:bg-wood-800 rounded-lg transition-colors"
+              onClick={handleSave}
+              className={`p-2 rounded-lg transition-all ${
+                showSaved ? 'bg-felt-600 text-white' : 'hover:bg-wood-800'
+              }`}
               title="保存游戏"
             >
-              <Save className="w-5 h-5" />
+              {showSaved ? <Check className="w-5 h-5" /> : <Save className="w-5 h-5" />}
             </button>
             <button
               onClick={handleReset}
@@ -111,9 +129,9 @@ export function NavBar() {
           >
             <Calendar className="w-4 h-4" />
             事件
-            {useGameStore.getState().currentEvents.length > 0 && (
-              <span className="bg-red-500 text-white text-xs px-1.5 rounded-full">
-                {useGameStore.getState().currentEvents.length}
+            {currentEvents.length > 0 && (
+              <span className="bg-red-500 text-white text-xs px-1.5 py-0.5 rounded-full min-w-[18px] text-center">
+                {currentEvents.length}
               </span>
             )}
           </NavLink>

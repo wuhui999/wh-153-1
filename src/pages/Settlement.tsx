@@ -1,7 +1,7 @@
 import { useNavigate } from 'react-router-dom';
 import { useGameStore } from '../store/gameStore';
 import { getSettlementGrade, GAME_CONFIG } from '../utils/gameLogic';
-import { Trophy, ChevronRight, TrendingUp, Star, Droplets, DollarSign } from 'lucide-react';
+import { Trophy, ChevronRight, TrendingUp, Star, Droplets, DollarSign, Clock, Home } from 'lucide-react';
 
 export function Settlement() {
   const navigate = useNavigate();
@@ -34,6 +34,9 @@ export function Settlement() {
 
   const { grade, color } = getSettlementGrade(moneyGrowth, avgReputation, avgWear);
 
+  const roundsIntoQuarter = round - quarterStartRound;
+  const roundsLeft = GAME_CONFIG.QUARTER_LENGTH - roundsIntoQuarter;
+
   const handleContinue = () => {
     if (pendingSettlement) {
       clearSettlement();
@@ -41,12 +44,77 @@ export function Settlement() {
     navigate('/');
   };
 
+  if (!pendingSettlement) {
+    return (
+      <div className="min-h-[60vh] flex items-center justify-center py-8 animate-fade-in">
+        <div className="max-w-md w-full mx-4">
+          <div className="bg-white rounded-3xl shadow-xl overflow-hidden">
+            <div className="bg-wood-100 p-10 text-center">
+              <div className="w-20 h-20 mx-auto mb-4 rounded-full bg-wood-200 flex items-center justify-center">
+                <Clock className="w-10 h-10 text-wood-500" />
+              </div>
+              <h2 className="font-display text-2xl font-bold text-wood-900">还没到结算时间</h2>
+              <p className="text-wood-500 mt-2">
+                每 10 个回合为一个季度，到时会自动结算
+              </p>
+            </div>
+
+            <div className="p-6 space-y-4">
+              <div>
+                <div className="flex justify-between text-sm mb-2">
+                  <span className="text-wood-500">当前季度</span>
+                  <span className="font-medium text-wood-900">第 {quarter} 季度</span>
+                </div>
+                <div className="flex justify-between text-sm mb-2">
+                  <span className="text-wood-500">本季度进度</span>
+                  <span className="font-medium text-wood-900">
+                    {roundsIntoQuarter} / {GAME_CONFIG.QUARTER_LENGTH} 回合
+                  </span>
+                </div>
+                <div className="h-3 bg-wood-100 rounded-full overflow-hidden">
+                  <div
+                    className="h-full bg-felt-500 rounded-full transition-all duration-500"
+                    style={{ width: `${(roundsIntoQuarter / GAME_CONFIG.QUARTER_LENGTH) * 100}%` }}
+                  />
+                </div>
+                <p className="text-xs text-wood-400 mt-2">
+                  还有 {roundsLeft} 回合进入季度结算
+                </p>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3 pt-2">
+                <div className="bg-gold-50 rounded-xl p-3 text-center">
+                  <DollarSign className="w-5 h-5 mx-auto mb-1 text-gold-600" />
+                  <p className="text-xs text-gold-700">当前资金</p>
+                  <p className="font-bold text-gold-700">¥{money.toLocaleString()}</p>
+                </div>
+                <div className="bg-blue-50 rounded-xl p-3 text-center">
+                  <Star className="w-5 h-5 mx-auto mb-1 text-blue-600" />
+                  <p className="text-xs text-blue-700">当前口碑</p>
+                  <p className="font-bold text-blue-700">{reputation.toFixed(0)}</p>
+                </div>
+              </div>
+
+              <button
+                onClick={() => navigate('/')}
+                className="w-full flex items-center justify-center gap-2 bg-wood-900 hover:bg-wood-800 text-white py-3 rounded-xl font-bold shadow-md hover:shadow-lg transition-all"
+              >
+                <Home className="w-4 h-4" />
+                返回球馆
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   return (
-    <div className="min-h-[70vh] flex items-center justify-center py-8 animate-fade-in">
+    <div className="min-h-[70vh] flex items-center justify-center py-8 pb-24 animate-fade-in">
       <div className="max-w-3xl w-full mx-4">
         <div className="bg-white rounded-3xl shadow-2xl overflow-hidden">
           <div
-            className="relative p-10 text-center text-white"
+            className="relative p-10 text-center"
             style={{
               background: `linear-gradient(135deg, ${color} 0%, ${color}dd 50%, ${color}aa 100%)`,
             }}
@@ -54,7 +122,7 @@ export function Settlement() {
             <div className="absolute top-4 left-1/2 -translate-x-1/2 w-32 h-32 bg-white/10 rounded-full blur-2xl" />
             <div className="relative">
               <Trophy className="w-16 h-16 mx-auto mb-3 drop-shadow-lg" />
-              <p className="text-white/80 text-sm mb-1">第 {quarter - (pendingSettlement ? 1 : 0)} 季度结算</p>
+              <p className="text-white/80 text-sm mb-1">第 {quarter - 1} 季度结算</p>
               <h1 className="font-display text-8xl font-black drop-shadow-lg tracking-wider">
                 {grade}
               </h1>
@@ -125,7 +193,10 @@ export function Settlement() {
                 </div>
                 <div className="flex justify-between">
                   <span className="text-wood-500">最高磨损</span>
-                  <span className="font-medium" style={{ color: Math.max(...tables.map(t => t.wear)) > 70 ? '#E53935' : '#43A047' }}>
+                  <span
+                    className="font-medium"
+                    style={{ color: Math.max(...tables.map(t => t.wear)) > 70 ? '#E53935' : '#43A047' }}
+                  >
                     {Math.max(...tables.map(t => t.wear)).toFixed(0)}%
                   </span>
                 </div>
@@ -141,6 +212,9 @@ export function Settlement() {
                 {totalCustomers < 100 && <li>• 客流较少，可以考虑降低价格吸引顾客</li>}
                 {grade === 'S' && <li>• 继续保持！尝试挑战更高的经营目标</li>}
                 {grade === 'A' && <li>• 经营有道！适当扩张可以获得更高收益</li>}
+                {avgWear <= 60 && avgReputation >= 60 && moneyGrowth >= 0 && totalCustomers >= 100 && grade !== 'S' && grade !== 'A' && (
+                  <li>• 整体状况不错，继续平衡好成本和口碑</li>
+                )}
               </ul>
             </div>
 
