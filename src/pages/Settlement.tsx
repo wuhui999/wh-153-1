@@ -1,7 +1,7 @@
 import { useNavigate } from 'react-router-dom';
 import { useGameStore } from '../store/gameStore';
-import { getSettlementGrade, GAME_CONFIG } from '../utils/gameLogic';
-import { Trophy, ChevronRight, TrendingUp, Star, Droplets, DollarSign, Clock, Home } from 'lucide-react';
+import { getSettlementGrade, GAME_CONFIG, getChallengeProgress } from '../utils/gameLogic';
+import { Trophy, ChevronRight, TrendingUp, Star, Droplets, DollarSign, Clock, Home, CheckCircle, XCircle, Target } from 'lucide-react';
 
 export function Settlement() {
   const navigate = useNavigate();
@@ -15,6 +15,7 @@ export function Settlement() {
     quarterStartRound,
     pendingSettlement,
     clearSettlement,
+    quarterChallenges,
   } = useGameStore();
 
   const quarterHistory = history.filter(
@@ -202,6 +203,67 @@ export function Settlement() {
                 </div>
               </div>
             </div>
+
+            {pendingSettlement && quarterChallenges.length > 0 && (
+              <div className="bg-gradient-to-br from-amber-50 to-orange-50 rounded-2xl p-5 border border-amber-200">
+                <h3 className="font-bold text-amber-900 mb-3 flex items-center gap-2">
+                  <Target className="w-5 h-5" /> 季度挑战结算
+                </h3>
+                <div className="space-y-3">
+                  {quarterChallenges.map((challenge) => {
+                    const progress = getChallengeProgress(challenge, quarterHistory, reputation, tables);
+                    const isCompleted = challenge.evaluated ? challenge.completed : progress.current >= progress.target;
+
+                    return (
+                      <div
+                        key={challenge.id}
+                        className={`rounded-xl p-3 border flex items-center gap-3 ${
+                          isCompleted
+                            ? 'bg-green-50 border-green-200'
+                            : 'bg-red-50 border-red-200'
+                        }`}
+                      >
+                        <div className="shrink-0">
+                          {isCompleted ? (
+                            <CheckCircle className="w-6 h-6 text-green-600" />
+                          ) : (
+                            <XCircle className="w-6 h-6 text-red-500" />
+                          )}
+                        </div>
+                        <div className="flex-1 min-w-0">
+                          <p className="font-semibold text-sm text-wood-900">{challenge.description}</p>
+                          <p className="text-xs text-wood-600 mt-0.5">{progress.display}</p>
+                        </div>
+                        <div className="shrink-0 text-right">
+                          {isCompleted ? (
+                            <div className="text-xs">
+                              {challenge.reward.money && (
+                                <p className="text-green-700 font-semibold">+¥{challenge.reward.money.toLocaleString()}</p>
+                              )}
+                              {challenge.reward.reputation && (
+                                <p className="text-blue-700 font-semibold">+⭐{challenge.reward.reputation}</p>
+                              )}
+                            </div>
+                          ) : (
+                            <div className="text-xs">
+                              {challenge.penalty.money && (
+                                <p className="text-red-600 font-semibold">-¥{challenge.penalty.money.toLocaleString()}</p>
+                              )}
+                              {challenge.penalty.reputation && (
+                                <p className="text-red-600 font-semibold">-⭐{challenge.penalty.reputation}</p>
+                              )}
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+                <div className="mt-3 pt-3 border-t border-amber-200 text-xs text-amber-800">
+                  挑战奖励/惩罚已计入本季度结算
+                </div>
+              </div>
+            )}
 
             <div className="bg-felt-50 rounded-2xl p-5 border border-felt-300">
               <h3 className="font-bold text-felt-700 mb-2">💡 经营建议</h3>

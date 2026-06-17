@@ -10,6 +10,8 @@ export interface HistoryRecord {
   money: number;
   reputation: number;
   avgWear: number;
+  maxWear: number;
+  hasBrokenTable: boolean;
   income: number;
   customers: number;
 }
@@ -36,6 +38,19 @@ export interface GameEvent {
 
 export type ActionType = 'wax' | 'replace' | 'tournament' | 'adjustPrice';
 
+export type ChallengeType = 'revenue' | 'avgReputation' | 'maxWear' | 'customers' | 'noBroken';
+
+export interface QuarterChallenge {
+  id: string;
+  type: ChallengeType;
+  description: string;
+  target: number;
+  reward: { money?: number; reputation?: number };
+  penalty: { money?: number; reputation?: number };
+  completed: boolean;
+  evaluated: boolean;
+}
+
 export interface GameState {
   round: number;
   quarter: number;
@@ -50,6 +65,7 @@ export interface GameState {
   tournamentThisRound: boolean;
   pendingSettlement: boolean;
   priceAdjusted: number;
+  quarterChallenges: QuarterChallenge[];
 
   selectedAction: string | null;
   selectedTableId: number | null;

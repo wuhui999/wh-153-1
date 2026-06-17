@@ -1,12 +1,14 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
-import { GameState, GameEvent, HistoryRecord } from '../types';
+import { GameState, GameEvent, HistoryRecord, QuarterChallenge } from '../types';
 import {
   GAME_CONFIG,
   createInitialTables,
   calculateCustomers,
   calculateIncome,
   calculateRoundWear,
+  generateQuarterChallenges,
+  evaluateChallenge,
 } from '../utils/gameLogic';
 import { getRandomEvents } from '../data/events';
 
@@ -26,6 +28,7 @@ const createInitialState = () => ({
   priceAdjusted: 0,
   selectedAction: null as string | null,
   selectedTableId: null as number | null,
+  quarterChallenges: generateQuarterChallenges(GAME_CONFIG.INITIAL_REPUTATION, GAME_CONFIG.BASE_PRICE) as QuarterChallenge[],
 });
 
 export const useGameStore = create<GameState>()(
@@ -110,6 +113,8 @@ export const useGameStore = create<GameState>()(
 
         let reputationChange = 0;
         const avgWear = newTables.reduce((sum, t) => sum + t.wear, 0) / newTables.length;
+        const maxWear = Math.max(...newTables.map((t) => t.wear));
+        const hasBrokenTable = newTables.some((t) => t.wear >= GAME_CONFIG.WEAR_BROKEN_THRESHOLD);
         if (avgWear > GAME_CONFIG.WEAR_WARN_THRESHOLD) {
           reputationChange -= GAME_CONFIG.WEAR_WARN_REPUTATION_LOSS;
         }
@@ -123,6 +128,8 @@ export const useGameStore = create<GameState>()(
           money: state.money + income,
           reputation: Math.max(0, Math.min(100, state.reputation + reputationChange)),
           avgWear,
+          maxWear,
+          hasBrokenTable,
           income,
           customers,
         };
@@ -130,11 +137,33 @@ export const useGameStore = create<GameState>()(
         const newRound = state.round + 1;
         const isQuarterEnd = (newRound - 1) % GAME_CONFIG.QUARTER_LENGTH === 0;
 
+        let challengeBonusMoney = 0;
+        let challengeBonusReputation = 0;
+        let updatedChallenges = state.quarterChallenges;
+
+        if (isQuarterEnd) {
+          const quarterHistory = state.history.filter(
+            (h) => h.round >= state.quarterStartRound && h.round < newRound
+          );
+          const evaluated = state.quarterChallenges.map((ch) => {
+            const result = evaluateChallenge(ch, quarterHistory, state.reputation + reputationChange, newTables);
+            if (result.completed) {
+              challengeBonusMoney += result.rewardMoney;
+              challengeBonusReputation += result.rewardReputation;
+            } else {
+              challengeBonusReputation -= result.penaltyReputation;
+              challengeBonusMoney -= result.penaltyMoney;
+            }
+            return { ...ch, completed: result.completed, evaluated: true };
+          });
+          updatedChallenges = evaluated;
+        }
+
         set((s) => ({
           round: newRound,
           quarter: isQuarterEnd ? s.quarter + 1 : s.quarter,
-          money: s.money + income,
-          reputation: Math.max(0, Math.min(100, s.reputation + reputationChange)),
+          money: s.money + income + challengeBonusMoney,
+          reputation: Math.max(0, Math.min(100, s.reputation + reputationChange + challengeBonusReputation)),
           actionPoints: GAME_CONFIG.ACTION_POINTS_PER_TURN,
           tables: newTables,
           history: [...s.history, record],
@@ -142,6 +171,7 @@ export const useGameStore = create<GameState>()(
           tournamentThisRound: false,
           pendingSettlement: isQuarterEnd,
           priceAdjusted: 0,
+          quarterChallenges: updatedChallenges,
         }));
       },
 
@@ -188,12 +218,34 @@ export const useGameStore = create<GameState>()(
       },
 
       clearSettlement: () => {
-        set((s) => ({ pendingSettlement: false, quarterStartRound: s.round }));
+        set((s) => ({
+          pendingSettlement: false,
+          quarterStartRound: s.round,
+          quarterChallenges: generateQuarterChallenges(s.reputation, s.basePrice),
+        }));
       },
     }),
     {
       name: 'shuffleboard-save',
-      version: 1,
+      version: 3,
+      migrate: (persisted: any, version: number) => {
+        if (version < 2) {
+          persisted.quarterChallenges = generateQuarterChallenges(
+            persisted.reputation ?? GAME_CONFIG.INITIAL_REPUTATION,
+            persisted.basePrice ?? GAME_CONFIG.BASE_PRICE
+          );
+        }
+        if (version < 3) {
+          if (persisted.history && Array.isArray(persisted.history)) {
+            persisted.history = persisted.history.map((h: any) => ({
+              ...h,
+              maxWear: h.avgWear ?? 50,
+              hasBrokenTable: (h.avgWear ?? 0) >= GAME_CONFIG.WEAR_BROKEN_THRESHOLD,
+            }));
+          }
+        }
+        return persisted;
+      },
     }
   )
 );
